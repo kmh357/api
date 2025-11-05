@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flight Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(to bottom, #87CEEB 0%, #E0F6FF 100%);
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            padding: 20px;
+        }
+
+        .title {
+            text-align: center;
+            color: #2c3e50;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .game-area {
+            flex: 1;
+            display: flex;
+            gap: 20px;
+        }
+
+        .canvas-container {
+            flex: 2;
+            position: relative;
+            background: linear-gradient(to bottom, #1e3c72 0%, #2a5298 50%, #7e8a98 100%);
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        #gameCanvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        .controls-panel {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            overflow-y: auto;
+        }
+
+        .info-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #007bff;
+        }
+
+        .info-section h3 {
+            color: #007bff;
+            margin-bottom: 10px;
+            font-size: 1.2em;
+        }
+
+        .info-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 0.95em;
+        }
+
+        .info-label {
+            font-weight: bold;
+            color: #495057;
+        }
+
+        .info-value {
+            color: #212529;
+            font-family: 'Courier New', monospace;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: bold;
+        }
+
+        .status-flying {
+            background: #28a745;
+            color: white;
+        }
+
+        .status-crashed {
+            background: #dc3545;
+            color: white;
+        }
+
+        .status-landed {
+            background: #ffc107;
+            color: #212529;
+        }
+
+        .controls-section {
+            margin-bottom: 20px;
+        }
+
+        .control-group {
+            margin: 15px 0;
+        }
+
+        .control-label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+            color: #495057;
+        }
+
+        .control-slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            outline: none;
+            -webkit-appearance: none;
+            background: #ddd;
+        }
+
+        .control-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #007bff;
+            cursor: pointer;
+        }
+
+        .control-slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #007bff;
+            cursor: pointer;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 6px;
+            font-size: 1em;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: #007bff;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0056b3;
+        }
+
+        .btn-danger {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #c82333;
+        }
+
+        .btn:disabled {
+            background: #6c757d;
+            cursor: not-allowed;
+        }
+
+        .instruction {
+            background: #e7f3ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+            font-size: 0.9em;
+            color: #004085;
+        }
+
+        .instruction h4 {
+            margin-bottom: 8px;
+        }
+
+        .instruction ul {
+            margin-left: 20px;
+        }
+
+        .instruction li {
+            margin: 4px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <h1 class="title">✈️ Flight Simulator</h1>
+
+        <div class="game-area">
+            <div class="canvas-container">
+                <canvas id="gameCanvas"></canvas>
+            </div>
+
+            <div class="controls-panel">
+                <div class="info-section">
+                    <h3>Flight Status</h3>
+                    <div class="info-row">
+                        <span class="info-label">Status:</span>
+                        <span class="status-indicator status-flying" id="statusText">NOT STARTED</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Altitude:</span>
+                        <span class="info-value" id="altitudeText">0 m</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Speed:</span>
+                        <span class="info-value" id="speedText">0 m/s</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Vertical Speed:</span>
+                        <span class="info-value" id="verticalSpeedText">0 m/s</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Heading:</span>
+                        <span class="info-value" id="headingText">0°</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Fuel:</span>
+                        <span class="info-value" id="fuelText">0 L</span>
+                    </div>
+                    <div class="info-row">
+                        <span class="info-label">Score:</span>
+                        <span class="info-value" id="scoreText">0</span>
+                    </div>
+                </div>
+
+                <div class="controls-section">
+                    <h3 style="margin-bottom: 15px; color: #007bff;">Controls</h3>
+
+                    <div class="control-group">
+                        <label class="control-label">Throttle: <span id="throttleValue">0.5</span></label>
+                        <input type="range" class="control-slider" id="throttleSlider"
+                               min="0" max="1" step="0.01" value="0.5">
+                    </div>
+
+                    <div class="control-group">
+                        <label class="control-label">Pitch: <span id="pitchValue">0</span></label>
+                        <input type="range" class="control-slider" id="pitchSlider"
+                               min="-1" max="1" step="0.01" value="0">
+                    </div>
+
+                    <div class="control-group">
+                        <label class="control-label">Yaw: <span id="yawValue">0</span></label>
+                        <input type="range" class="control-slider" id="yawSlider"
+                               min="-1" max="1" step="0.01" value="0">
+                    </div>
+
+                    <button class="btn btn-primary" id="startButton">Start Flight</button>
+                    <button class="btn btn-danger" id="endButton" disabled>End Flight</button>
+                </div>
+
+                <div class="instruction">
+                    <h4>📖 Instructions</h4>
+                    <ul>
+                        <li><strong>Throttle:</strong> 추진력 조절 (0~1)</li>
+                        <li><strong>Pitch:</strong> 상승/하강 조절 (-1~1)</li>
+                        <li><strong>Yaw:</strong> 좌우 방향 전환 (-1~1)</li>
+                        <li>안전하게 착륙하려면 속도 30m/s 이하, 수직속도 5m/s 이하로 착지하세요!</li>
+                        <li>연료가 떨어지지 않도록 주의하세요!</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let sessionId = null;
+        let gameActive = false;
+        let lastUpdateTime = Date.now();
+        let gameLoopInterval = null;
+
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        function resizeCanvas() {
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+        }
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+
+        // UI Elements
+        const throttleSlider = document.getElementById('throttleSlider');
+        const pitchSlider = document.getElementById('pitchSlider');
+        const yawSlider = document.getElementById('yawSlider');
+        const startButton = document.getElementById('startButton');
+        const endButton = document.getElementById('endButton');
+
+        throttleSlider.addEventListener('input', (e) => {
+            document.getElementById('throttleValue').textContent = parseFloat(e.target.value).toFixed(2);
+        });
+
+        pitchSlider.addEventListener('input', (e) => {
+            document.getElementById('pitchValue').textContent = parseFloat(e.target.value).toFixed(2);
+        });
+
+        yawSlider.addEventListener('input', (e) => {
+            document.getElementById('yawValue').textContent = parseFloat(e.target.value).toFixed(2);
+        });
+
+        startButton.addEventListener('click', startGame);
+        endButton.addEventListener('click', endGame);
+
+        async function startGame() {
+            try {
+                const response = await fetch('/api/v1/flight/start?aircraftId=1', {
+                    method: 'POST'
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    sessionId = result.data.id;
+                    gameActive = true;
+                    startButton.disabled = true;
+                    endButton.disabled = false;
+                    lastUpdateTime = Date.now();
+                    gameLoopInterval = setInterval(gameLoop, 50); // 20 FPS
+                }
+            } catch (error) {
+                console.error('Failed to start game:', error);
+                alert('게임 시작에 실패했습니다. 먼저 항공기 데이터를 초기화해야 합니다.');
+            }
+        }
+
+        async function endGame() {
+            if (!sessionId) return;
+
+            try {
+                await fetch(`/api/v1/flight/${sessionId}/end`, {
+                    method: 'POST'
+                });
+                gameActive = false;
+                clearInterval(gameLoopInterval);
+                startButton.disabled = false;
+                endButton.disabled = true;
+            } catch (error) {
+                console.error('Failed to end game:', error);
+            }
+        }
+
+        async function gameLoop() {
+            if (!gameActive || !sessionId) return;
+
+            const currentTime = Date.now();
+            const timeDelta = (currentTime - lastUpdateTime) / 1000.0;
+            lastUpdateTime = currentTime;
+
+            const controlInput = {
+                throttle: parseFloat(throttleSlider.value),
+                pitch: parseFloat(pitchSlider.value),
+                yaw: parseFloat(yawSlider.value),
+                timeDelta: timeDelta
+            };
+
+            try {
+                const response = await fetch(`/api/v1/flight/${sessionId}/control`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(controlInput)
+                });
+                const result = await response.json();
+
+                if (result.success) {
+                    updateUI(result.data);
+                    drawGame(result.data);
+
+                    if (!result.data.active) {
+                        gameActive = false;
+                        clearInterval(gameLoopInterval);
+                        startButton.disabled = false;
+                        endButton.disabled = true;
+                    }
+                }
+            } catch (error) {
+                console.error('Game loop error:', error);
+            }
+        }
+
+        function updateUI(session) {
+            document.getElementById('altitudeText').textContent = session.altitude.toFixed(1) + ' m';
+            document.getElementById('speedText').textContent = session.speed.toFixed(1) + ' m/s';
+            document.getElementById('verticalSpeedText').textContent = session.verticalSpeed.toFixed(1) + ' m/s';
+            document.getElementById('headingText').textContent = session.heading.toFixed(0) + '°';
+            document.getElementById('fuelText').textContent = session.fuel.toFixed(1) + ' L';
+            document.getElementById('scoreText').textContent = session.score.toFixed(0);
+
+            const statusElement = document.getElementById('statusText');
+            statusElement.textContent = session.status;
+            statusElement.className = 'status-indicator';
+
+            if (session.status === 'FLYING') {
+                statusElement.classList.add('status-flying');
+            } else if (session.status === 'CRASHED') {
+                statusElement.classList.add('status-crashed');
+            } else {
+                statusElement.classList.add('status-landed');
+            }
+        }
+
+        function drawGame(session) {
+            const width = canvas.width;
+            const height = canvas.height;
+
+            // Clear canvas
+            ctx.fillStyle = '#1e3c72';
+            ctx.fillRect(0, 0, width, height);
+
+            // Draw sky gradient
+            const gradient = ctx.createLinearGradient(0, 0, 0, height);
+            gradient.addColorStop(0, '#1e3c72');
+            gradient.addColorStop(0.5, '#2a5298');
+            gradient.addColorStop(1, '#7e8a98');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, width, height);
+
+            // Draw ground
+            const groundY = height - 100;
+            ctx.fillStyle = '#2d5016';
+            ctx.fillRect(0, groundY, width, 100);
+
+            // Draw grid
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
+            ctx.lineWidth = 1;
+            for (let i = 0; i < width; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(i, 0);
+                ctx.lineTo(i, height);
+                ctx.stroke();
+            }
+            for (let i = 0; i < height; i += 50) {
+                ctx.beginPath();
+                ctx.moveTo(0, i);
+                ctx.lineTo(width, i);
+                ctx.stroke();
+            }
+
+            // Calculate aircraft position on screen
+            const maxAltitude = session.aircraft.maxAltitude;
+            const altitudeRatio = Math.min(session.altitude / maxAltitude, 1);
+            const aircraftY = groundY - (altitudeRatio * (groundY - 50));
+            const aircraftX = width / 2;
+
+            // Draw altitude indicator
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.3)';
+            ctx.fillRect(aircraftX - 2, aircraftY, 4, groundY - aircraftY);
+
+            // Draw aircraft
+            ctx.save();
+            ctx.translate(aircraftX, aircraftY);
+            ctx.rotate(session.heading * Math.PI / 180);
+
+            // Aircraft body
+            ctx.fillStyle = '#ff6b6b';
+            ctx.beginPath();
+            ctx.moveTo(20, 0);
+            ctx.lineTo(-10, -8);
+            ctx.lineTo(-10, 8);
+            ctx.closePath();
+            ctx.fill();
+
+            // Wings
+            ctx.fillStyle = '#ffd93d';
+            ctx.fillRect(-5, -15, 10, 30);
+
+            // Tail
+            ctx.fillStyle = '#6bcf7f';
+            ctx.fillRect(-10, -5, 5, 10);
+
+            ctx.restore();
+
+            // Draw info overlay
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+            ctx.fillRect(10, 10, 200, 80);
+            ctx.fillStyle = 'white';
+            ctx.font = '14px Arial';
+            ctx.fillText(`Alt: ${session.altitude.toFixed(0)} m`, 20, 30);
+            ctx.fillText(`Speed: ${session.speed.toFixed(0)} m/s`, 20, 50);
+            ctx.fillText(`Fuel: ${session.fuel.toFixed(0)} L`, 20, 70);
+        }
+
+        // Initial canvas draw
+        ctx.fillStyle = '#1e3c72';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = 'white';
+        ctx.font = '24px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('Press "Start Flight" to begin', canvas.width / 2, canvas.height / 2);
+    </script>
+</body>
+</html>
